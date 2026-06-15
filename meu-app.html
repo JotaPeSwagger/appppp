@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>Meu App</title>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #161616;
+    --surface2: #222222;
+    --border: #333333;
+    --accent1: #ffffff;
+    --accent2: #cccccc;
+    --accent3: #999999;
+    --text: #f5f5f5;
+    --text2: #777777;
+    --tab-h: 80px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── LAYOUT ── */
+  #app { display: flex; flex-direction: column; height: 100vh; height: -webkit-fill-available; }
+
+  .header {
+    padding: calc(env(safe-area-inset-top, 20px) + 16px) 20px 16px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .header .subtitle { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 16px calc(var(--tab-h) + var(--safe-bottom) + 16px);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── TABS ── */
+  .tab-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: calc(var(--tab-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+  }
+
+  .tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    padding-top: 8px;
+  }
+
+  .tab .icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: transform 0.2s, background 0.2s;
+  }
+
+  .tab .label { font-size: 10px; font-weight: 500; color: var(--text2); transition: color 0.2s; }
+
+  .tab.active .label { color: var(--accent1); }
+  .tab.active .icon { transform: scale(1.15); }
+
+  .tab:active .icon { transform: scale(0.92); }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .card-title { font-size: 15px; font-weight: 600; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .btn:active { opacity: 0.7; transform: scale(0.97); }
+  .btn-primary { background: #ffffff; color: #0a0a0a; }
+  .btn-danger { background: rgba(255,255,255,0.06); color: #999999; border: 1px solid #333333; }
+  .btn-ghost { background: var(--surface2); color: var(--text); }
+  .btn-full { width: 100%; justify-content: center; padding: 12px; border-radius: 12px; font-size: 15px; margin-top: 8px; }
+
+  /* ── INPUT ── */
+  input, textarea, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 15px;
+    padding: 10px 12px;
+    width: 100%;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: #ffffff; }
+  select option { background: var(--surface2); }
+  ::placeholder { color: var(--text2); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.7);
+    display: flex; align-items: flex-end;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-overlay.hidden { display: none; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 20px;
+    padding-bottom: calc(20px + var(--safe-bottom));
+    width: 100%;
+    animation: slideUp 0.3s cubic-bezier(0.32,0.72,0,1);
+    border-top: 1px solid var(--border);
+  }
+
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+
+  .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+  .form-group { margin-bottom: 12px; }
+  .form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── CHECKLIST ── */
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .check-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .check-item:first-child { padding-top: 0; }
+
+  .check-box {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    font-size: 13px;
+  }
+
+  .check-item.done .check-box {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #0a0a0a;
+  }
+
+  .check-item.done .check-text {
+    text-decoration: line-through;
+    color: var(--text2);
+  }
+
+  .check-text { font-size: 15px; flex: 1; }
+  .check-delete { color: var(--text2); font-size: 18px; padding: 4px 8px; }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 6px;
+    margin-top: 12px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #555555, #ffffff);
+    border-radius: 4px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .progress-text { font-size: 12px; color: var(--text2); margin-top: 6px; }
+
+  /* ── TREINOS ── */
+  .day-pill {
+    display: inline-flex;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--surface2);
+    color: var(--text2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .day-pill.active { background: #ffffff; color: #0a0a0a; border-color: #ffffff; }
+
+  .exercise-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+  }
+  .exercise-item:last-child { border-bottom: none; }
+  .ex-name { font-size: 15px; font-weight: 500; }
+  .ex-detail { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .ex-emoji { font-size: 22px; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .empty-state .emoji { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── FINANCEIRO ── */
+  .balance-card {
+    background: linear-gradient(135deg, #2a2a2a 0%, #111111 100%);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 12px;
+    border: none;
+  }
+  .balance-label { font-size: 12px; opacity: 0.8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .balance-value { font-size: 36px; font-weight: 800; letter-spacing: -1px; }
+
+  .fin-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .fin-mini-card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .fin-mini-label { font-size: 11px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .fin-mini-value { font-size: 20px; font-weight: 700; }
+  .income-val { color: #f5f5f5; }
+  .expense-val { color: #999999; }
+
+  .transaction-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .transaction-item:last-child { border-bottom: none; }
+  .trans-icon {
+    width: 38px; height: 38px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .trans-icon.income { background: rgba(255,255,255,0.06); }
+  .trans-icon.expense { background: rgba(255,255,255,0.08); }
+  .trans-name { font-size: 15px; font-weight: 500; flex: 1; }
+  .trans-date { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .trans-amount { font-size: 16px; font-weight: 700; }
+  .trans-amount.income { color: #f5f5f5; }
+  .trans-amount.expense { color: #999999; }
+
+  .badge {
+    display: inline-flex;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.08);
+    color: #ffffff;
+  }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text2);
+    margin: 16px 0 8px;
+  }
+
+  .tipo-toggle {
+    display: flex;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .tipo-btn {
+    flex: 1;
+    text-align: center;
+    padding: 7px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text2);
+    border: none;
+    background: none;
+    font-family: inherit;
+  }
+  .tipo-btn.active-income { background: rgba(255,255,255,0.1); color: #f5f5f5; }
+  .tipo-btn.active-expense { background: rgba(255,255,255,0.06); color: #999999; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER dinâmico -->
+  <div class="header">
+    <h1 id="page-title">Rotina</h1>
+    <div class="subtitle" id="page-subtitle">Suas tarefas de hoje</div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ── PÁGINA 1: CHECKLIST ── -->
+    <div class="page active" id="page-checklist">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Progresso de hoje</span>
+          <span class="badge" id="check-badge">0/0</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="progress-text" id="progress-text">Adicione tarefas para começar</div>
+      </div>
+
+      <div class="card" id="check-list-card">
+        <div id="check-list"></div>
+        <div id="check-empty" class="empty-state" style="display:none;">
+          <div class="emoji">✅</div>
+          <p>Nenhuma tarefa ainda.<br>Adicione sua rotina diária!</p>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="openModal('modal-check')">+ Adicionar Tarefa</button>
+    </div>
+
+    <!-- ── PÁGINA 2: TREINOS ── -->
+    <div class="page" id="page-treinos">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Selecionar dia</div>
+        <div id="days-pills"></div>
+      </div>
+
+      <div class="card" id="ex-card">
+        <div class="card-header">
+          <span class="card-title" id="ex-card-title">Exercícios</span>
+          <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" onclick="openModal('modal-ex')">+ Exercício</button>
+        </div>
+        <div id="ex-list"></div>
+        <div id="ex-empty" class="empty-state" style="display:none;">
+          <div class="emoji">💪</div>
+          <p>Nenhum exercício para este dia.<br>Adicione um treino!</p>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="openModal('modal-ex')">+ Adicionar Exercício</button>
+    </div>
+
+    <!-- ── PÁGINA 3: FINANCEIRO ── -->
+    <div class="page" id="page-financeiro">
+      <div class="balance-card">
+        <div class="balance-label">💰 Saldo atual</div>
+        <div class="balance-value" id="balance-val">R$ 0,00</div>
+      </div>
+
+      <div class="fin-row">
+        <div class="fin-mini-card">
+          <div class="fin-mini-label">📈 Entradas</div>
+          <div class="fin-mini-value income-val" id="income-val">R$ 0,00</div>
+        </div>
+        <div class="fin-mini-card">
+          <div class="fin-mini-label">📉 Saídas</div>
+          <div class="fin-mini-value expense-val" id="expense-val">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Transações</span>
+        </div>
+        <div id="trans-list"></div>
+        <div id="trans-empty" class="empty-state" style="display:none;">
+          <div class="emoji">📊</div>
+          <p>Nenhuma transação ainda.<br>Registre seus ganhos e gastos!</p>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="openModal('modal-fin')">+ Registrar Transação</button>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <div class="tab active" id="tab-0" onclick="switchTab(0)">
+      <div class="icon">✅</div>
+      <div class="label">Rotina</div>
+    </div>
+    <div class="tab" id="tab-1" onclick="switchTab(1)">
+      <div class="icon">💪</div>
+      <div class="label">Treinos</div>
+    </div>
+    <div class="tab" id="tab-2" onclick="switchTab(2)">
+      <div class="icon">💰</div>
+      <div class="label">Financeiro</div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ── MODAL: CHECKLIST ── -->
+<div class="modal-overlay hidden" id="modal-check" onclick="closeModalOutside(event,'modal-check')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>Nova Tarefa</h2>
+    <div class="form-group">
+      <label class="form-label">Nome da tarefa</label>
+      <input type="text" id="check-input" placeholder="Ex: Beber 2L de água" maxlength="60">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="addTask()">Adicionar</button>
+    <button class="btn btn-ghost btn-full" onclick="closeModal('modal-check')" style="margin-top:8px;">Cancelar</button>
+  </div>
+</div>
+
+<!-- ── MODAL: EXERCÍCIO ── -->
+<div class="modal-overlay hidden" id="modal-ex" onclick="closeModalOutside(event,'modal-ex')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>Novo Exercício</h2>
+    <div class="form-group">
+      <label class="form-label">Nome do exercício</label>
+      <input type="text" id="ex-input" placeholder="Ex: Supino reto" maxlength="50">
+    </div>
+    <div class="fin-row">
+      <div class="form-group" style="flex:1; margin-bottom:0;">
+        <label class="form-label">Séries</label>
+        <input type="number" id="ex-series" placeholder="4" min="1" max="20">
+      </div>
+      <div class="form-group" style="flex:1; margin-bottom:0;">
+        <label class="form-label">Repetições</label>
+        <input type="number" id="ex-reps" placeholder="12" min="1" max="100">
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:12px;">
+      <label class="form-label">Dia</label>
+      <select id="ex-day-select"></select>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="addExercise()">Adicionar</button>
+    <button class="btn btn-ghost btn-full" onclick="closeModal('modal-ex')" style="margin-top:8px;">Cancelar</button>
+  </div>
+</div>
+
+<!-- ── MODAL: FINANCEIRO ── -->
+<div class="modal-overlay hidden" id="modal-fin" onclick="closeModalOutside(event,'modal-fin')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>Nova Transação</h2>
+    <div class="form-group">
+      <label class="form-label">Tipo</label>
+      <div class="tipo-toggle">
+        <button class="tipo-btn active-income" id="tipo-income" onclick="setTipo('income')">📈 Entrada</button>
+        <button class="tipo-btn" id="tipo-expense" onclick="setTipo('expense')">📉 Saída</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Descrição</label>
+      <input type="text" id="fin-desc" placeholder="Ex: Salário, Aluguel..." maxlength="50">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Valor (R$)</label>
+      <input type="number" id="fin-val" placeholder="0,00" min="0" step="0.01">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="addTransaction()">Registrar</button>
+    <button class="btn btn-ghost btn-full" onclick="closeModal('modal-fin')" style="margin-top:8px;">Cancelar</button>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+const DAYS = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+let state = {
+  tasks: [],
+  exercises: {}, // { "Seg": [...], ... }
+  transactions: [],
+  currentDay: DAYS[0],
+  finTipo: 'income',
+};
+
+// ── STORAGE ──
+function save() { try { localStorage.setItem('meuapp', JSON.stringify(state)); } catch(e){} }
+function load() {
+  try {
+    const d = localStorage.getItem('meuapp');
+    if (d) state = { ...state, ...JSON.parse(d) };
+  } catch(e){}
+}
+
+// ── TABS ──
+const pages = ['checklist','treinos','financeiro'];
+const headers = [
+  { title: 'Rotina', sub: 'Suas tarefas de hoje' },
+  { title: 'Treinos', sub: 'Organize seus dias na academia' },
+  { title: 'Financeiro', sub: 'Controle de ganhos e gastos' },
+];
+
+function switchTab(i) {
+  pages.forEach((p,j) => {
+    document.getElementById('page-'+p).classList.toggle('active', j===i);
+    document.getElementById('tab-'+j).classList.toggle('active', j===i);
+  });
+  document.getElementById('page-title').textContent = headers[i].title;
+  document.getElementById('page-subtitle').textContent = headers[i].sub;
+  if (i===1) renderDays();
+  if (i===2) renderFinanceiro();
+}
+
+// ── MODAL ──
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+  const inp = document.querySelector('#'+id+' input');
+  if (inp) setTimeout(()=>inp.focus(),100);
+  if (id==='modal-ex') populateDaySelect();
+}
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function closeModalOutside(e, id) { if (e.target.classList.contains('modal-overlay')) closeModal(id); }
+
+// ── CHECKLIST ──
+function addTask() {
+  const v = document.getElementById('check-input').value.trim();
+  if (!v) return;
+  state.tasks.push({ id: Date.now(), text: v, done: false });
+  save(); renderChecklist();
+  document.getElementById('check-input').value = '';
+  closeModal('modal-check');
+}
+
+function toggleTask(id) {
+  const t = state.tasks.find(t=>t.id===id);
+  if (t) { t.done = !t.done; save(); renderChecklist(); }
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t=>t.id!==id);
+  save(); renderChecklist();
+}
+
+function renderChecklist() {
+  const list = document.getElementById('check-list');
+  const empty = document.getElementById('check-empty');
+  const badge = document.getElementById('check-badge');
+  const fill = document.getElementById('progress-fill');
+  const ptxt = document.getElementById('progress-text');
+
+  const total = state.tasks.length;
+  const done = state.tasks.filter(t=>t.done).length;
+  badge.textContent = done+'/'+total;
+  const pct = total ? Math.round(done/total*100) : 0;
+  fill.style.width = pct+'%';
+  ptxt.textContent = total===0 ? 'Adicione tarefas para começar'
+    : pct===100 ? '🎉 Rotina completa! Parabéns!'
+    : pct+'% concluído — continue assim!';
+
+  if (!total) { list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+
+  list.innerHTML = state.tasks.map(t=>`
+    <div class="check-item ${t.done?'done':''}" onclick="toggleTask(${t.id})">
+      <div class="check-box">${t.done?'✓':''}</div>
+      <span class="check-text">${escape(t.text)}</span>
+      <span class="check-delete" onclick="event.stopPropagation();deleteTask(${t.id})">🗑</span>
+    </div>
+  `).join('');
+}
+
+// ── TREINOS ──
+function renderDays() {
+  const wrap = document.getElementById('days-pills');
+  wrap.innerHTML = DAYS.map(d=>`
+    <span class="day-pill ${d===state.currentDay?'active':''}" onclick="selectDay('${d}')">${d}</span>
+  `).join('');
+  renderExercises();
+}
+
+function selectDay(d) { state.currentDay = d; renderDays(); }
+
+function populateDaySelect() {
+  const sel = document.getElementById('ex-day-select');
+  sel.innerHTML = DAYS.map(d=>`<option value="${d}" ${d===state.currentDay?'selected':''}>${d}</option>`).join('');
+}
+
+function addExercise() {
+  const name = document.getElementById('ex-input').value.trim();
+  const series = document.getElementById('ex-series').value || '?';
+  const reps = document.getElementById('ex-reps').value || '?';
+  const day = document.getElementById('ex-day-select').value;
+  if (!name) return;
+
+  if (!state.exercises[day]) state.exercises[day] = [];
+  state.exercises[day].push({ id: Date.now(), name, series, reps });
+  save(); renderDays();
+
+  document.getElementById('ex-input').value = '';
+  document.getElementById('ex-series').value = '';
+  document.getElementById('ex-reps').value = '';
+  closeModal('modal-ex');
+}
+
+function deleteExercise(day, id) {
+  state.exercises[day] = (state.exercises[day]||[]).filter(e=>e.id!==id);
+  save(); renderExercises();
+}
+
+const exEmojis = ['🏋️','💪','🦵','🔥','⚡','🎯','🏃','🧗'];
+function renderExercises() {
+  const exs = state.exercises[state.currentDay] || [];
+  const list = document.getElementById('ex-list');
+  const empty = document.getElementById('ex-empty');
+  document.getElementById('ex-card-title').textContent = state.currentDay + ' — Exercícios';
+
+  if (!exs.length) { list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  list.innerHTML = exs.map((e,i)=>`
+    <div class="exercise-item">
+      <span class="ex-emoji">${exEmojis[i%exEmojis.length]}</span>
+      <div style="flex:1">
+        <div class="ex-name">${escape(e.name)}</div>
+        <div class="ex-detail">${e.series} séries × ${e.reps} reps</div>
+      </div>
+      <span class="check-delete" onclick="deleteExercise('${state.currentDay}',${e.id})">🗑</span>
+    </div>
+  `).join('');
+}
+
+// ── FINANCEIRO ──
+function setTipo(t) {
+  state.finTipo = t;
+  document.getElementById('tipo-income').className = 'tipo-btn' + (t==='income'?' active-income':'');
+  document.getElementById('tipo-expense').className = 'tipo-btn' + (t==='expense'?' active-expense':'');
+}
+
+function addTransaction() {
+  const desc = document.getElementById('fin-desc').value.trim();
+  const val = parseFloat(document.getElementById('fin-val').value);
+  if (!desc || isNaN(val) || val<=0) return;
+
+  state.transactions.unshift({
+    id: Date.now(), desc, val,
+    tipo: state.finTipo,
+    date: new Date().toLocaleDateString('pt-BR')
+  });
+  save(); renderFinanceiro();
+  document.getElementById('fin-desc').value = '';
+  document.getElementById('fin-val').value = '';
+  closeModal('modal-fin');
+}
+
+function deleteTransaction(id) {
+  state.transactions = state.transactions.filter(t=>t.id!==id);
+  save(); renderFinanceiro();
+}
+
+function fmt(v) { return 'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+
+function renderFinanceiro() {
+  const income = state.transactions.filter(t=>t.tipo==='income').reduce((a,t)=>a+t.val,0);
+  const expense = state.transactions.filter(t=>t.tipo==='expense').reduce((a,t)=>a+t.val,0);
+  document.getElementById('balance-val').textContent = fmt(income - expense);
+  document.getElementById('income-val').textContent = fmt(income);
+  document.getElementById('expense-val').textContent = fmt(expense);
+
+  const list = document.getElementById('trans-list');
+  const empty = document.getElementById('trans-empty');
+
+  if (!state.transactions.length) { list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+
+  list.innerHTML = state.transactions.map(t=>`
+    <div class="transaction-item">
+      <div class="trans-icon ${t.tipo}">${t.tipo==='income'?'📈':'📉'}</div>
+      <div style="flex:1">
+        <div class="trans-name">${escape(t.desc)}</div>
+        <div class="trans-date">${t.date}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="trans-amount ${t.tipo}">${t.tipo==='income'?'+':'-'}${fmt(t.val)}</div>
+        <span style="font-size:16px;cursor:pointer;color:var(--text2)" onclick="deleteTransaction(${t.id})">🗑</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escape(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── INIT ──
+load();
+renderChecklist();
+renderDays();
+renderFinanceiro();
+
+// Enter nos inputs
+document.getElementById('check-input').addEventListener('keydown', e => { if(e.key==='Enter') addTask(); });
+document.getElementById('fin-desc').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('fin-val').focus(); });
+document.getElementById('fin-val').addEventListener('keydown', e => { if(e.key==='Enter') addTransaction(); });
+document.getElementById('ex-input').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('ex-series').focus(); });
+</script>
+</body>
+</html>
